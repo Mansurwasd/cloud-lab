@@ -238,6 +238,8 @@ jobs:
           printf 'DB_NAME=lab0db\nDB_USER=postgres\nDB_PASSWORD=%s\n' "$pass" > .env
 
       - name: Сборка фронтенда
+        env:
+          APP_IMAGE: ${{ needs.build-scan-push.outputs.image }}:${{ needs.build-scan-push.outputs.tag }}
         run: docker compose -f docker-compose.yml -f docker-compose.deploy.yml build frontend
 
       - name: Запуск стека

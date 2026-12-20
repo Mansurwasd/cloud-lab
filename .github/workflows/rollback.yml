@@ -58,6 +58,8 @@ jobs:
           printf 'DB_NAME=lab0db\nDB_USER=postgres\nDB_PASSWORD=%s\n' "$pass" > .env
 
       - name: Сборка фронтенда
+        env:
+          APP_IMAGE: ${{ steps.image.outputs.name }}:${{ inputs.image_tag }}
         run: docker compose -f docker-compose.yml -f docker-compose.deploy.yml build frontend
 
       # --- здесь начинается замер времени отката ---
