@@ -224,7 +224,11 @@ jobs:
 
       - name: Имя образа
         id: image
-        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          # APP_IMAGE нужен всем шагам джобы: docker compose мержит и
+          # docker-compose.deploy.yml, где эта переменная обязательна.
+          echo "APP_IMAGE=${{ needs.build-scan-push.outputs.image }}:${{ needs.build-scan-push.outputs.tag }}" >> "$GITHUB_ENV"
 
       - name: Логин в GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
@@ -238,13 +242,9 @@ jobs:
           printf 'DB_NAME=lab0db\nDB_USER=postgres\nDB_PASSWORD=%s\n' "$pass" > .env
 
       - name: Сборка фронтенда
-        env:
-          APP_IMAGE: ${{ needs.build-scan-push.outputs.image }}:${{ needs.build-scan-push.outputs.tag }}
         run: docker compose -f docker-compose.yml -f docker-compose.deploy.yml build frontend
 
       - name: Запуск стека
-        env:
-          APP_IMAGE: ${{ needs.build-scan-push.outputs.image }}:${{ needs.build-scan-push.outputs.tag }}
         run: docker compose -f docker-compose.yml -f docker-compose.deploy.yml up -d --no-build
 
       - name: Проверка живого сервиса
