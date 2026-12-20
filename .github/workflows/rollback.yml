@@ -5,6 +5,11 @@
 # (например, 885e01e...) или версию (v1.0.0). Тег latest тоже подойдёт,
 # но он плавающий, поэтому в отчёте основной способ — sha.
 #
+# Необязательный вход broken_tag — для демонстрации «боевого» сценария:
+# если он задан, джоба сначала поднимет заведомо битую версию, убедится,
+# что /api/health не отвечает, и только потом откатится на image_tag.
+# Без broken_tag джоба просто поднимает указанный рабочий образ.
+#
 # Джоба делает ровно то же, что делает человек руками при откате:
 #   docker compose -f docker-compose.yml -f docker-compose.deploy.yml \
 #     up -d --no-build   (с APP_IMAGE=<образ>:<старый тег>)
@@ -17,6 +22,11 @@ on:
       image_tag:
         description: 'Тег рабочего образа, на который откатываемся (sha коммита или vX.Y.Z)'
         required: true
+        type: string
+      broken_tag:
+        description: 'Тег заведомо битого образа: если задан, сначала поднимем его и покажем сломанный прод'
+        required: false
+        default: ''
         type: string
       reason:
         description: 'Почему откатываемся (попадёт в summary)'
@@ -63,6 +73,29 @@ jobs:
 
       - name: Сборка фронтенда
         run: docker compose -f docker-compose.yml -f docker-compose.deploy.yml build frontend
+
+      # Если передан broken_tag, сначала поднимаем заведомо битую версию и
+      # убеждаемся, что сервис мёртв (иначе откатываться было бы не от чего).
+      - name: Прод сломан? Поднимаем битую версию
+        if: inputs.broken_tag != ''
+        env:
+          APP_IMAGE: ${{ steps.image.outputs.name }}:${{ inputs.broken_tag }}
+        run: |
+          set -euo pipefail
+          docker compose -f docker-compose.yml -f docker-compose.deploy.yml up -d --no-build
+          # Даём контейнеру время упасть на старте и убеждаемся, что он
+          # остаётся мёртвым: /api/health не отвечает ни разу за 15 секунд.
+          alive=0
+          for _ in $(seq 1 15); do
+            if curl -fsS http://localhost:8080/api/health >/dev/null 2>&1; then alive=1; fi
+            sleep 1
+          done
+          docker compose -f docker-compose.yml -f docker-compose.deploy.yml ps
+          if [ "$alive" -ne 0 ]; then
+            echo '::error::битая версия внезапно жива, откат не из чего делать'
+            exit 1
+          fi
+          echo "Битая версия ${APP_IMAGE} поднята, /api/health не отвечает (сервис сломан)"
 
       # --- здесь начинается замер времени отката ---
       - name: Откат
