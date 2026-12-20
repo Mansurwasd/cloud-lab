@@ -1,14 +1,14 @@
-﻿# Заведомо битая сборка для демонстрации отката (лаба 3, звёздочка).
+# Заведомо битая сборка для демонстрации отката (лаба 3, звёздочка).
 #
 # От Dockerfile.good отличается только последней строкой: gunicorn запускает
 # несуществующий объект app:appliation, поэтому бэкенд падает сразу на старте,
 # /api/health не отвечает (nginx отдаёт 502), и деплой в CI краснеет.
-FROM python:3.12.7-slim-bookworm AS builder
+FROM python:3.12.16-slim-bookworm AS builder
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
-FROM python:3.12.7-slim-bookworm
+FROM python:3.12.16-slim-bookworm
 RUN useradd --create-home --shell /usr/sbin/nologin appuser
 WORKDIR /app
 COPY --from=builder /install /usr/local
