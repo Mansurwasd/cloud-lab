@@ -44,7 +44,7 @@ jobs:
         run: pytest -q backend/tests || true
 
       - name: Сборка образа
-        run: docker build -t "$IMAGE:latest" ./backend
+        run: docker build -f backend/Dockerfile.bad -t "$IMAGE:latest" ./backend
 
       - name: Публикация образа
         run: |
