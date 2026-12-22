@@ -6,5 +6,5 @@ select = ["E", "F", "W"]
 ignore = ["E501"]
 
 [lint.per-file-ignores]
-# В тестах app импортируется после правки sys.path — это осознанно.
+# В тестах app импортируется после правки sys.path, это осознанно.
 "backend/tests/*" = ["E402"]
